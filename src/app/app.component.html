@@ -1,0 +1,193 @@
+<main class="page-shell">
+  <div class="app-card">
+    <div class="app-content">
+      <section *ngIf="screen === 'login'" class="auth-shell">
+        <h1 class="brand-title">Impacta Bank</h1>
+        <form class="auth-form" (ngSubmit)="access()">
+          <div class="form-heading">
+            <h2>Login</h2>
+            <p>Digite seu e-mail para fazer login</p>
+          </div>
+
+          <label class="sr-only" for="email">E-mail</label>
+          <input id="email" class="field" inputmode="email" placeholder="email@domain.com" [(ngModel)]="email" name="email">
+
+          <label class="sr-only" for="password">Senha</label>
+          <input id="password" class="field" placeholder="senha" type="password" [(ngModel)]="password" name="password">
+
+          <p *ngIf="message" class="error-message">{{ message }}</p>
+
+          <button class="primary-button" type="submit">Entrar</button>
+          <button class="accent-button" type="button" (click)="showSignup()">Criar minha conta</button>
+        </form>
+        <p class="footer-text">Conheca nossa <span>Politica de Privacidade</span></p>
+      </section>
+
+      <section *ngIf="screen === 'signup'" class="auth-shell">
+        <h1 class="brand-title">Impacta Bank</h1>
+        <form class="auth-form" (ngSubmit)="signup()">
+          <div class="form-heading">
+            <h2>Sign up</h2>
+            <p>Preencha seus dados e escolha sua senha</p>
+          </div>
+
+          <label class="sr-only" for="name">Nome completo</label>
+          <input id="name" class="field" placeholder="Gremis Tovar" [(ngModel)]="userName" name="name">
+
+          <label class="sr-only" for="signup-email">E-mail</label>
+          <input id="signup-email" class="field" inputmode="email" placeholder="email@domain.com" [(ngModel)]="email" name="signupEmail">
+
+          <label class="sr-only" for="signup-password">Senha</label>
+          <input id="signup-password" class="field" placeholder="senha" type="password" [(ngModel)]="password" name="signupPassword">
+
+          <p *ngIf="message" class="error-message">{{ message }}</p>
+
+          <button class="primary-button" type="submit">Criar minha conta</button>
+        </form>
+        <p class="footer-text">Conheca nossa <span>Termos de Servico</span></p>
+        <button class="link-button" type="button" (click)="showLogin()">Ja tenho conta</button>
+      </section>
+
+      <section *ngIf="screen === 'accounts'" class="screen">
+        <header class="header">
+          <h1>Bem-vindo, {{ userName }}</h1>
+          <button class="logout-button" type="button" (click)="logout()">Sair</button>
+        </header>
+
+        <div class="accounts-panel">
+          <h2>Selecione sua conta para iniciar</h2>
+          <div class="account-row account-head">
+            <span>Conta</span>
+            <span>Descricao</span>
+            <span class="text-right">Saldo</span>
+          </div>
+          <button *ngFor="let account of accounts" class="account-row account-button" type="button" (click)="selectAccount(account)">
+            <span class="muted">{{ account.id }}</span>
+            <span>{{ account.description }}</span>
+            <span class="text-right">{{ formatCurrency(account.balance) }}</span>
+          </button>
+        </div>
+      </section>
+
+      <section *ngIf="screen === 'statement'" class="screen">
+        <header class="header">
+          <h1>Bem-vindo, {{ userName }}</h1>
+          <button class="logout-button" type="button" (click)="logout()">Sair</button>
+        </header>
+
+        <div class="balance-panel">
+          <div>
+            <p>Saldo disponivel</p>
+            <strong>{{ showBalance ? formatCurrency(balance) : '••••••' }}</strong>
+          </div>
+          <button class="balance-toggle" type="button" [attr.aria-label]="showBalance ? 'Ocultar saldo' : 'Mostrar saldo'" (click)="toggleBalance()">
+            {{ showBalance ? '◉' : '◎' }}
+          </button>
+        </div>
+
+        <div class="statement-panel">
+          <div class="statement-top">
+            <p>{{ selectedAccount?.id ?? 'Conta' }}</p>
+            <label>
+              <span>Filtro</span>
+              <select [ngModel]="period" (ngModelChange)="setPeriod($event)" name="period">
+                <option value="15">15 dias</option>
+                <option value="30">30 dias</option>
+                <option value="60">60 dias</option>
+                <option value="all">Todas</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="transaction-row transaction-head">
+            <span>Transacao</span>
+            <span>Data</span>
+            <span class="text-right">Valor</span>
+          </div>
+
+          <div class="transaction-list">
+            <div *ngFor="let transaction of filteredTransactions" class="transaction-row">
+              <span>{{ transaction.description }}</span>
+              <span>{{ formatDate(transaction.date) }}</span>
+              <span class="text-right" [class.positive]="transaction.amount > 0">{{ formatTransactionValue(transaction.amount) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <p *ngIf="message" class="success-message">{{ message }}</p>
+        <nav class="bottom-nav">
+          <button class="nav-button active" type="button" (click)="navigate('statement')"><span></span>Extrato</button>
+          <button class="nav-button" type="button" (click)="navigate('deposit')"><span></span>Depositar</button>
+          <button class="nav-button" type="button" (click)="navigate('withdraw')"><span></span>Sacar</button>
+          <button class="nav-button" type="button" (click)="navigate('transfer')"><span></span>Transferir</button>
+        </nav>
+      </section>
+
+      <section *ngIf="screen === 'deposit' || screen === 'withdraw'" class="screen">
+        <header class="header">
+          <h1>Bem-vindo, {{ userName }}</h1>
+          <button class="logout-button" type="button" (click)="logout()">Sair</button>
+        </header>
+
+        <form class="money-form" (ngSubmit)="moneyOperation(screen === 'deposit' ? 'deposit' : 'withdraw')">
+          <h2>{{ screen === 'deposit' ? 'Digite o valor abaixo para depositar' : 'Digite o valor abaixo para sacar' }}</h2>
+          <input class="field" inputmode="decimal" placeholder="digite o valor em R$" [(ngModel)]="amount" name="moneyAmount">
+          <p *ngIf="message" class="error-message">{{ message }}</p>
+          <button class="primary-button" type="submit">{{ screen === 'deposit' ? 'Depositar valor' : 'Sacar valor' }}</button>
+          <button class="danger-button" type="button" (click)="navigate('statement')">Cancelar</button>
+        </form>
+
+        <nav class="bottom-nav">
+          <button class="nav-button" type="button" (click)="navigate('statement')"><span></span>Extrato</button>
+          <button class="nav-button" [class.active]="screen === 'deposit'" type="button" (click)="navigate('deposit')"><span></span>Depositar</button>
+          <button class="nav-button" [class.active]="screen === 'withdraw'" type="button" (click)="navigate('withdraw')"><span></span>Sacar</button>
+          <button class="nav-button" type="button" (click)="navigate('transfer')"><span></span>Transferir</button>
+        </nav>
+      </section>
+
+      <section *ngIf="screen === 'transfer'" class="screen">
+        <header class="header">
+          <h1>Bem-vindo, {{ userName }}</h1>
+          <button class="logout-button" type="button" (click)="logout()">Sair</button>
+        </header>
+
+        <form *ngIf="!choosingContact" class="money-form" (ngSubmit)="transferValue()">
+          <h2>Digite o valor abaixo para transferir</h2>
+          <input class="field" inputmode="decimal" placeholder="digite o valor em R$" [(ngModel)]="amount" name="transferAmount">
+          <p *ngIf="message" class="error-message">{{ message }}</p>
+          <button class="primary-button" type="submit">Transferir Valor</button>
+          <button class="danger-button" type="button" (click)="navigate('statement')">Cancelar</button>
+        </form>
+
+        <div *ngIf="choosingContact" class="contacts-panel">
+          <h2>Selecione a conta destino</h2>
+          <input class="field search-field" placeholder="Search" [(ngModel)]="search" name="search">
+
+          <div class="contact-row contact-head">
+            <span>Conta</span>
+            <span>Favorecido</span>
+            <span></span>
+          </div>
+
+          <div class="contacts-list">
+            <button *ngFor="let contact of filteredContacts" class="contact-row contact-button" type="button" (click)="completeTransfer(contact)">
+              <span class="muted">{{ contact.account }}</span>
+              <span>{{ contact.name }}</span>
+              <span class="avatar">{{ contact.initials }}</span>
+            </button>
+          </div>
+
+          <p *ngIf="selectedContact" class="success-message">Transferencia enviada para {{ selectedContact.name }}.</p>
+          <button class="danger-button cancel-transfer" type="button" (click)="navigate('statement')">Cancelar</button>
+        </div>
+
+        <nav class="bottom-nav">
+          <button class="nav-button" type="button" (click)="navigate('statement')"><span></span>Extrato</button>
+          <button class="nav-button" type="button" (click)="navigate('deposit')"><span></span>Depositar</button>
+          <button class="nav-button" type="button" (click)="navigate('withdraw')"><span></span>Sacar</button>
+          <button class="nav-button active" type="button" (click)="navigate('transfer')"><span></span>Transferir</button>
+        </nav>
+      </section>
+    </div>
+  </div>
+</main>
